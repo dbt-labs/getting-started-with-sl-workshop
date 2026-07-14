@@ -1,0 +1,126 @@
+version: 2
+
+models:
+  - name: fct_orders
+    semantic_model:
+      enabled: true
+    agg_time_dimension: order_date
+    description: Fact table with one row per order, customer id, order date and the successful payment amount associated to that order.
+    columns:
+      ## entities
+      - name: order_id
+        description: Primary key for the order.
+        entity:
+          type: primary
+          name: order_id
+        data_tests:
+          - not_null
+          - unique
+
+      - name: customer_id
+        description: Identifier for the customer who placed the order.
+        entity:
+          name: customer_id
+          type: foreign
+
+      ## dimensions
+      - name: order_date
+        description: Date the order was placed.
+        granularity: day
+        dimension:
+          type: time
+
+      - name: amount
+        description: Total successful payment amount captured for the order. Defaults to 0 when no successful payment exists.
+        dimension:
+          type: categorical
+
+      ## metrics
+    metrics:
+      - name: revenue
+        type: simple
+        agg: sum
+        expr: amount
+
+      - name: order_total
+        description: The total amount for each order including taxes
+        type: simple
+        label: Order total
+        agg: sum
+        expr: amount
+
+      - name: order_count
+        type: simple
+        label: Order count
+        agg: sum
+        expr: 1
+
+      - name: customers_with_orders
+        description: Distinct count of customers placing orders
+        type: simple
+        label: Customers with orders
+        agg: count_distinct
+        expr: customer_id
+
+      - name: distinct_orders
+        type: simple
+        agg: count_distinct
+        expr: order_id
+
+      - name: order_value_p99
+        type: simple
+        agg: percentile
+        expr: amount
+        percentile: 0.99
+        percentile_type: discrete
+
+      - name: order_value_cont
+        type: simple
+        agg: percentile
+        expr: amount
+        percentile: 0.99
+        percentile_type: continuous
+
+      - name: large_orders
+        description: Count of orders with order total over 20
+        type: simple
+        label: Large orders
+        agg: sum
+        expr: 1
+        filter: |
+          {{ Dimension('order_id__amount') }} >= 20
+
+## advanced metrics
+metrics:
+## ratio metrics
+  - name: large_orders_percentage
+    type: ratio
+    numerator: large_orders
+    denominator: distinct_orders
+
+  - name: avg_order_value
+    type: ratio
+    numerator: revenue
+    denominator: distinct_orders
+## cummulative metrics
+  - name: cummulative_revenue_30d
+    type: cumulative
+    input_metric: revenue
+    window: 30 days
+   
+  - name: cummulative_revenue_mtd
+    type: cumulative
+    input_metric: revenue
+    grain_to_date: month
+
+
+##derived metrics
+  - name: pct_of_orders_that_are_large
+    label: Percent of orders that are large
+    description: Percent of orders that are large
+    type: derived
+    expr: large_orders / distinct_orders
+    input_metrics:
+        - name: large_orders
+        - name: distinct_orders
+
