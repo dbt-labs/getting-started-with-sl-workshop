@@ -1,0 +1,35 @@
+models:
+  - name: fct_orders
+    description: Order-level fact table with successful payment amount rolled up per order.
+    semantic_model:
+      enabled: true
+    agg_time_dimension: order_date
+    columns:
+      - name: order_id
+        description: Primary key for each order.
+        entity:
+          name: orders
+          type: primary
+
+      - name: customer_id
+        description: Customer associated with the order.
+        entity:
+          name: customer
+          type: foreign
+
+      - name: order_date
+        description: Date the order was placed.
+        granularity: day
+        dimension:
+          type: time
+
+      - name: amount
+        description: Successful payment amount for the order in dollars.
+
+    metrics:
+      - name: total_revenue
+        label: Total Revenue
+        description: Sum of successful order payment amounts.
+        type: simple
+        agg: sum
+        expr: amount
