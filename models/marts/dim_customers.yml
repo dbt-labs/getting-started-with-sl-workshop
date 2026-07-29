@@ -1,0 +1,27 @@
+models:
+  - name: dim_customers
+    description: Customer dimension with order history rollups.
+    semantic_model:
+      enabled: true
+    columns:
+      - name: customer_id
+        description: Primary key for each customer.
+        entity:
+          name: customer
+          type: primary
+
+      - name: first_name
+        description: Customer first name.
+        dimension:
+          type: categorical
+
+      - name: last_name
+        description: Customer last name.
+        dimension:
+          type: categorical
+
+    derived_semantics:
+      dimensions:
+        - name: customer_name
+          type: categorical
+          expr: concat(first_name, ' ', last_name)
